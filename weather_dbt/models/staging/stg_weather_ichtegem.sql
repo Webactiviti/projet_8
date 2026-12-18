@@ -1,16 +1,16 @@
 -- models/staging/stg_weather_ichtegem.sql
 
 WITH raw_data AS (
-    -- ÉTAPE 1 : Récupération des données brutes de la source Airbyte
+    -- Récupération des données brutes de la source Airbyte
     SELECT * FROM {{ source('weather_ichtegem', 'weather_ichtegem') }}
 ),
 
 cleaned_strings AS (
-    -- ÉTAPE 2 : Nettoyage global des caractères invisibles et des unités
+    -- Nettoyage global des caractères invisibles et des unités
     SELECT
         "Time"::time AS recorded_at,
         
-        -- On ajoute ::text sur les colonnes qui peuvent être lues comme numériques par défaut
+        -- On ajoute ::text pour forcer la conversion
         REPLACE(REPLACE(REPLACE("Temperature"::text, E'\\xA0', ''), ' °F', ''), '°F', '') AS raw_temp,
         REPLACE(REPLACE("Humidity"::text, E'\\xA0', ''), '%', '') AS raw_humidity,
         REPLACE(REPLACE("Pressure"::text, E'\\xA0', ''), 'in', '') AS raw_pressure,
@@ -29,7 +29,7 @@ cleaned_strings AS (
 ),
 
 extracted_numbers AS (
-    -- ÉTAPE 3 : Extraction chirurgicale des nombres via Regex et conversion en NULL si vide
+    -- Extraction chirurgicale des nombres via Regex et conversion en NULL si vide
     SELECT
         recorded_at,
         NULLIF(TRIM(REGEXP_REPLACE(raw_temp, '[^0-9.-]', '', 'g')), '')::numeric AS temp_f,
@@ -46,7 +46,7 @@ extracted_numbers AS (
     FROM cleaned_strings
 )
 
--- ÉTAPE 4 : Conversion finale aux unités métriques (Celsius, km/h, hPa, mm)
+--  Conversion finale aux unités métriques (Celsius, km/h, hPa, mm)
 SELECT
     recorded_at,
     ROUND((temp_f - 32) / 1.8, 2) AS temperature,
@@ -61,3 +61,14 @@ SELECT
     ROUND(precip_rate_in * 25.4, 2) AS precip_rate,
     ROUND(precip_accum_in * 25.4, 2) AS precip_accum
 FROM extracted_numbers
+
+-- Correction requete aprés DBT test
+WHERE
+    recorded_at IS NOT NULL
+    AND NOT (
+        temp_f IS NULL
+        AND humidity IS NULL
+        AND pressure_in IS NULL
+        AND speed_mph IS NULL
+        AND precip_rate_in IS NULL
+    )

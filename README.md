@@ -173,6 +173,13 @@ Projet sur des données météo avec Airbyte , Docker , Postgres et AWS pour le 
         uv run dbt run --select marts
 
 
+    Lancer le test de vérification
+
+        uv run dbt test
+
+    Lancer pour l'inteface web de documentation et lineage rajouter --port 8081 si port déjà occupé
+
+        uv run dbt docs serve  
 
 ## 📂 Structure du Répertoire
 

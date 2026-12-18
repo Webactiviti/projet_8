@@ -18,8 +18,19 @@ SELECT
 
 FROM {{ source('infoclimat', 'infoclimat') }}
 
--- 1. On parcourt les clés du dictionnaire 'hourly' (les codes des stations)
+-- Parcourt les clés du dictionnaire 'hourly' (les codes des stations)
 CROSS JOIN LATERAL jsonb_each(hourly) AS station_key(key, value)
 
--- 2. Pour chaque station, on éclate le tableau de mesures en lignes individuelles
+
 CROSS JOIN LATERAL jsonb_array_elements(station_key.value) AS record(value)
+
+-- Correction requete aprés DBT test
+WHERE
+    station_key.key IS NOT NULL
+    AND NOT (
+        (record.value ->> 'temperature')::numeric IS NULL
+        AND (record.value ->> 'humidite')::numeric IS NULL
+        AND (record.value ->> 'pression')::numeric IS NULL
+        AND (record.value ->> 'vent_moyen')::numeric IS NULL
+        AND (record.value ->> 'pluie_1h')::numeric IS NULL
+    )

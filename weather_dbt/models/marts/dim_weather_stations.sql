@@ -25,7 +25,7 @@ SELECT
 
 UNION ALL
 
--- Vous pouvez aussi y intégrer dynamiquement les stations d'Infoclimat si besoin
+
 SELECT DISTINCT
     station_id,
     'Station Infoclimat ' || station_id AS station_name,

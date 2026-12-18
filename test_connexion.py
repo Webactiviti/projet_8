@@ -1,15 +1,30 @@
 import psycopg2
+import os
+from pathlib import Path
+from dotenv import load_dotenv
 
-# Configuration de connexion (remplacez par vos valeurs)
+# Chargement des identifiants depuis .env (à la racine ou dans weather_dbt)
+for env_candidate in [Path(".env"), Path("weather_dbt/.env")]:
+    if env_candidate.exists():
+        load_dotenv(env_candidate)
+        break
+
+db_name = os.getenv("POSTGRES_DB", "data_weather")
+db_user = os.getenv("POSTGRES_USER", "postgres")
+db_password = os.getenv("POSTGRES_PASSWORD", "")
+db_host = os.getenv("POSTGRES_HOST", "localhost")
+db_port = os.getenv("POSTGRES_PORT", "5433")
+
+# Configuration de connexion 
 DB_CONFIG = {
-    "host": "localhost",          # ou l'IP de votre serveur postgres
-    "database": "data_weather",     # nom de votre base de données
-    "user": "postgres",       # nom de l'utilisateur Airbyte
-    "password": "postgres", # mot de passe
+    "host": db_host,          # ou l'IP de votre serveur postgres
+    "database": db_name,     # nom de votre base de données
+    "user": db_user,       # nom de l'utilisateur Airbyte
+    "password": db_password, # mot de passe
     "port": 5433
 }
 
-SCHEMA_NAME = "public"            # Le schéma visé (ex: public ou un autre nom)
+SCHEMA_NAME = "public"            # Le schéma visé 
 
 try:
     print("1. Tentative de connexion au serveur PostgreSQL...")
@@ -17,7 +32,7 @@ try:
     cursor = conn.cursor()
     print("✅ Connexion réussie !\n")
 
-    print(f"2. Vérification du privilège USAGE sur le schéma '{SCHEMA_NAME}'...")
+    print(f"Vérification du privilège USAGE sur le schéma '{SCHEMA_NAME}'...")
     cursor.execute(f"SELECT has_schema_privilege('{DB_CONFIG['user']}', '{SCHEMA_NAME}', 'USAGE');")
     has_usage = cursor.fetchone()[0]
     
